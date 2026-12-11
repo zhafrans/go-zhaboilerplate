@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"io"
 	"log"
 	"net/url"
 	"os"
@@ -14,8 +15,10 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/joho/godotenv"
+	"github.com/sirupsen/logrus"
 
 	"go-zhaboilerplate/auth"
+	appLogger "go-zhaboilerplate/internal/logger"
 	mysqlRepo "go-zhaboilerplate/internal/repository/mysql"
 	"go-zhaboilerplate/internal/rest"
 	"go-zhaboilerplate/internal/rest/middleware"
@@ -23,10 +26,12 @@ import (
 )
 
 const (
-	defaultTimeout   = 30
-	defaultAddress   = ":9090"
-	defaultSecret    = "boilerplate-secret-key-change-me"
-	defaultJWTExpiry = 24
+	defaultTimeout          = 30
+	defaultAddress          = ":9090"
+	defaultSecret           = "boilerplate-secret-key-change-me"
+	defaultJWTExpiry        = 24
+	defaultLogDir           = "logs"
+	defaultLogRetentionDays = 30
 )
 
 func init() {
@@ -37,6 +42,34 @@ func init() {
 }
 
 func main() {
+	// Prepare daily rotating logger
+	logDir := os.Getenv("LOG_DIR")
+	if logDir == "" {
+		logDir = defaultLogDir
+	}
+	logRetentionDays, err := strconv.Atoi(os.Getenv("LOG_RETENTION_DAYS"))
+	if err != nil || logRetentionDays < 0 {
+		logRetentionDays = defaultLogRetentionDays
+	}
+
+	dailyLogWriter, err := appLogger.NewDailyWriter(logDir, logRetentionDays)
+	if err != nil {
+		log.Fatal("failed to initialize daily logger: ", err)
+	}
+	defer func() {
+		if err := dailyLogWriter.Close(); err != nil {
+			log.Println("error closing log file: ", err)
+		}
+	}()
+
+	logOutput := io.MultiWriter(os.Stdout, dailyLogWriter)
+	log.SetOutput(logOutput)
+	logrus.SetOutput(logOutput)
+	logrus.SetFormatter(&logrus.TextFormatter{
+		FullTimestamp: true,
+		DisableColors: true,
+	})
+
 	// Prepare database
 	dbHost := os.Getenv("DATABASE_HOST")
 	dbPort := os.Getenv("DATABASE_PORT")
@@ -82,7 +115,10 @@ func main() {
 	})
 
 	app.Use(recover.New())
-	app.Use(logger.New())
+	app.Use(logger.New(logger.Config{
+		Output:        logOutput,
+		DisableColors: true,
+	}))
 	app.Use(middleware.CORS)
 
 	timeoutStr := os.Getenv("CONTEXT_TIMEOUT")

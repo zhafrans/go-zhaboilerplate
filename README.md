@@ -21,6 +21,7 @@ Golang RESTful API boilerplate implementing **Clean Architecture** with **Fiber 
 │   ├── service.go
 │   └── service_test.go
 ├── internal/
+│   ├── logger/                  # Daily rotating file logger
 │   ├── password/                # Bcrypt password hashing & verification
 │   ├── token/                   # JWT generation & validation
 │   ├── repository/
@@ -40,6 +41,7 @@ Golang RESTful API boilerplate implementing **Clean Architecture** with **Fiber 
 │       └── response/            # Standardized JSON response handler
 │           ├── response.go
 │           └── response_test.go
+├── logs/                        # Daily rotated log files (app-YYYY-MM-DD.log)
 ├── misc/
 │   ├── make/                    # Makefile helpers & tooling
 │   └── migrations/              # Empty by default; generate via make migrate-create
@@ -210,6 +212,8 @@ DATABASE_PASS="password"
 DATABASE_NAME="go_zhaboilerplate"
 JWT_SECRET="boilerplate-super-secret-key-change-in-production"
 JWT_EXPIRY_HOURS=24
+LOG_DIR="logs"
+LOG_RETENTION_DAYS=30
 ```
 
 ---
