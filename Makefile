@@ -110,31 +110,38 @@ image-build:
 		--tag go-zhaboilerplate \
 			.
 
-# Commenting this as this not relevant for the project, we load the DB data from the SQL file.
-# please refer this when introducing the database schema migrations.
+# ~~~ Database Migrations ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-# # ~~~ Database Migrations ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 
+MYSQL_DSN := "mysql://$(MYSQL_USER):$(MYSQL_PASSWORD)@tcp($(MYSQL_ADDRESS))/$(MYSQL_DATABASE)"
 
-# MYSQL_DSN := "mysql://$(MYSQL_USER):$(MYSQL_PASSWORD)@tcp($(MYSQL_ADDRESS))/$(MYSQL_DATABASE)"
+.PHONY: migrate-up
+migrate-up: $(MIGRATE) ## Apply all (or N) up migrations (e.g. make migrate-up N=1)
+	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations up $(N)
 
-# migrate-up: $(MIGRATE) ## Apply all (or N up) migrations.
-# 	@ read -p "How many migration you wants to perform (default value: [all]): " N; \
-# 	migrate  -database $(MYSQL_DSN) -path=misc/migrations up ${NN}
+.PHONY: migrate-down
+migrate-down: $(MIGRATE) ## Apply all (or N) down migrations (e.g. make migrate-down N=1)
+	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations down $(N)
 
-# .PHONY: migrate-down
-# migrate-down: $(MIGRATE) ## Apply all (or N down) migrations.
-# 	@ read -p "How many migration you wants to perform (default value: [all]): " N; \
-# 	migrate  -database $(MYSQL_DSN) -path=misc/migrations down ${NN}
+.PHONY: migrate-version
+migrate-version: $(MIGRATE) ## Show current migration version
+	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations version
 
-# .PHONY: migrate-drop
-# migrate-drop: $(MIGRATE) ## Drop everything inside the database.
-# 	migrate  -database $(MYSQL_DSN) -path=misc/migrations drop
+.PHONY: migrate-force
+migrate-force: $(MIGRATE) ## Force migration version (e.g. make migrate-force V=1)
+	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations force $(V)
 
-# .PHONY: migrate-create
-# migrate-create: $(MIGRATE) ## Create a set of up/down migrations with a specified name.
-# 	@ read -p "Please provide name for the migration: " Name; \
-# 	migrate create -ext sql -dir misc/migrations $${Name}
+.PHONY: migrate-drop
+migrate-drop: $(MIGRATE) ## Drop everything inside the database
+	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations drop
+
+.PHONY: migrate-create
+migrate-create: $(MIGRATE) ## Create sequential up/down migration files (e.g. make migrate-create NAME=add_role)
+	@if [ -z "$(NAME)" ]; then \
+		read -p "Please provide name for the migration: " Name; \
+		$(MIGRATE) create -ext sql -dir misc/migrations -seq $${Name}; \
+	else \
+		$(MIGRATE) create -ext sql -dir misc/migrations -seq $(NAME); \
+	fi
 
 # ~~~ Cleans ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

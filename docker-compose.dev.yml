@@ -24,13 +24,32 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    image: migrate/migrate:v4.17.0
+    container_name: go_zhaboilerplate_migrate_dev
+    volumes:
+      - ./misc/migrations:/migrations
+    entrypoint:
+      [
+        "/migrate",
+        "-path",
+        "/migrations",
+        "-database",
+        "mysql://user:password@tcp(mysql:3306)/go_zhaboilerplate"
+      ]
+    command: ["up"]
+    depends_on:
+      mysql:
+        condition: service_healthy
 
   mysql:
     image: mysql:8.3
     container_name: go_zhaboilerplate_mysql_dev
     command: mysqld --user=root
     volumes:
-      - ./users.sql:/docker-entrypoint-initdb.d/init.sql
       - go_zhaboilerplate_mysql_dev_data:/var/lib/mysql
     ports:
       - "3306:3306"

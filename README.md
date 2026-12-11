@@ -40,8 +40,10 @@ Golang RESTful API boilerplate implementing **Clean Architecture** with **Fiber 
 │       └── response/            # Standardized JSON response handler
 │           ├── response.go
 │           └── response_test.go
-├── users.sql                    # Database migration/schema
-├── compose.yaml                 # Docker compose for MySQL & API
+├── misc/
+│   ├── make/                    # Makefile helpers & tooling
+│   └── migrations/              # Empty by default; generate via make migrate-create
+├── docker-compose.yaml          # Docker compose for MySQL, Migrate & API
 └── Makefile                     # Automation tasks
 ```
 
@@ -230,10 +232,35 @@ make tests
 
 ## 🏃 Running the Application
 
-### 1. Database Setup
-Import the database schema:
+### 1. Database Setup & Migrations (`golang-migrate`)
+
+Folder `misc/migrations/` sengaja dikosongkan secara default. Install `migrate` CLI (jika menjalankan migrasi secara lokal tanpa Docker):
 ```bash
-mysql -u user -p go_zhaboilerplate < users.sql
+# Menggunakan Go (Windows / macOS / Linux)
+go install -tags 'mysql' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+
+# Atau via Makefile (Linux / macOS / Git Bash)
+make migrate
+```
+
+Kelola migrasi lewat `Makefile` (mirip `php artisan migrate` di Laravel):
+```bash
+# Buat file migrasi baru (mirip: php artisan make:migration create_users_table)
+make migrate-create NAME=create_users_table
+
+# Jalankan semua migrasi (mirip: php artisan migrate)
+make migrate-up
+
+# Rollback 1 migrasi terakhir (mirip: php artisan migrate:rollback --step=1)
+make migrate-down N=1
+
+# Cek versi migrasi aktif (mirip: php artisan migrate:status)
+make migrate-version
+```
+
+Atau jalankan migrasi via Docker Compose (otomatis berjalan saat `docker compose up`):
+```bash
+docker compose run --rm migrate up
 ```
 
 ### 2. Run Locally
