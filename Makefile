@@ -1,8 +1,9 @@
 # Database
-MYSQL_USER ?= user
-MYSQL_PASSWORD ?= password
-MYSQL_ADDRESS ?= 127.0.0.1:3306
-MYSQL_DATABASE ?= go_zhaboilerplate
+POSTGRES_USER ?= user
+POSTGRES_PASSWORD ?= password
+POSTGRES_ADDRESS ?= 127.0.0.1:5432
+POSTGRES_DATABASE ?= go_zhaboilerplate
+POSTGRES_SSLMODE ?= disable
 
 # Exporting bin folder to the path for makefile
 export PATH   := $(PWD)/bin:$(PATH)
@@ -33,7 +34,7 @@ deps:
 	@echo "Required Tools Are Available"
 
 dev-env: ## Bootstrap Environment (with a Docker-Compose help).
-	@ docker-compose up -d --build mysql
+	@ docker-compose up -d --build postgres
 
 dev-env-test: dev-env ## Run application (within a Docker-Compose help)
 	@ $(MAKE) image-build
@@ -112,27 +113,27 @@ image-build:
 
 # ~~~ Database Migrations ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-MYSQL_DSN := "mysql://$(MYSQL_USER):$(MYSQL_PASSWORD)@tcp($(MYSQL_ADDRESS))/$(MYSQL_DATABASE)"
+POSTGRES_DSN := "postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_ADDRESS)/$(POSTGRES_DATABASE)?sslmode=$(POSTGRES_SSLMODE)"
 
 .PHONY: migrate-up
 migrate-up: $(MIGRATE) ## Apply all (or N) up migrations (e.g. make migrate-up N=1)
-	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations up $(N)
+	$(MIGRATE) -database $(POSTGRES_DSN) -path=misc/migrations up $(N)
 
 .PHONY: migrate-down
 migrate-down: $(MIGRATE) ## Apply all (or N) down migrations (e.g. make migrate-down N=1)
-	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations down $(N)
+	$(MIGRATE) -database $(POSTGRES_DSN) -path=misc/migrations down $(N)
 
 .PHONY: migrate-version
 migrate-version: $(MIGRATE) ## Show current migration version
-	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations version
+	$(MIGRATE) -database $(POSTGRES_DSN) -path=misc/migrations version
 
 .PHONY: migrate-force
 migrate-force: $(MIGRATE) ## Force migration version (e.g. make migrate-force V=1)
-	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations force $(V)
+	$(MIGRATE) -database $(POSTGRES_DSN) -path=misc/migrations force $(V)
 
 .PHONY: migrate-drop
 migrate-drop: $(MIGRATE) ## Drop everything inside the database
-	$(MIGRATE) -database $(MYSQL_DSN) -path=misc/migrations drop
+	$(MIGRATE) -database $(POSTGRES_DSN) -path=misc/migrations drop
 
 .PHONY: migrate-create
 migrate-create: $(MIGRATE) ## Create sequential up/down migration files (e.g. make migrate-create NAME=add_role)

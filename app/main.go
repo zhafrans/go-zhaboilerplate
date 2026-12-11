@@ -5,21 +5,20 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net/url"
 	"os"
 	"strconv"
 	"time"
 
-	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/joho/godotenv"
+	_ "github.com/lib/pq"
 	"github.com/sirupsen/logrus"
 
 	"go-zhaboilerplate/auth"
 	appLogger "go-zhaboilerplate/internal/logger"
-	mysqlRepo "go-zhaboilerplate/internal/repository/mysql"
+	pgRepo "go-zhaboilerplate/internal/repository/postgres"
 	"go-zhaboilerplate/internal/rest"
 	"go-zhaboilerplate/internal/rest/middleware"
 	"go-zhaboilerplate/user"
@@ -76,12 +75,13 @@ func main() {
 	dbUser := os.Getenv("DATABASE_USER")
 	dbPass := os.Getenv("DATABASE_PASS")
 	dbName := os.Getenv("DATABASE_NAME")
-	connection := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", dbUser, dbPass, dbHost, dbPort, dbName)
-	val := url.Values{}
-	val.Add("parseTime", "1")
-	val.Add("loc", "Asia/Jakarta")
-	dsn := fmt.Sprintf("%s?%s", connection, val.Encode())
-	dbConn, err := sql.Open(`mysql`, dsn)
+	dbSSLMode := os.Getenv("DATABASE_SSLMODE")
+	if dbSSLMode == "" {
+		dbSSLMode = "disable"
+	}
+	dsn := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s TimeZone=Asia/Jakarta",
+		dbHost, dbPort, dbUser, dbPass, dbName, dbSSLMode)
+	dbConn, err := sql.Open("postgres", dsn)
 	if err != nil {
 		log.Fatal("failed to open connection to database: ", err)
 	}
@@ -131,7 +131,7 @@ func main() {
 	app.Use(middleware.SetRequestContextWithTimeout(timeoutContext))
 
 	// Prepare Repository
-	userRepo := mysqlRepo.NewUserRepository(dbConn)
+	userRepo := pgRepo.NewUserRepository(dbConn)
 
 	// Prepare Service layer
 	userSvc := user.NewService(userRepo)

@@ -26,7 +26,7 @@ Golang RESTful API boilerplate implementing **Clean Architecture** with **Fiber 
 │   ├── token/                   # JWT generation & validation
 │   ├── repository/
 │   │   ├── helper.go            # Cursor encoder/decoder
-│   │   └── mysql/               # MySQL repository implementation
+│   │   └── postgres/            # PostgreSQL repository implementation
 │   │       ├── user.go
 │   │       └── user_test.go
 │   └── rest/                    # HTTP delivery layer (Fiber v2)
@@ -45,7 +45,7 @@ Golang RESTful API boilerplate implementing **Clean Architecture** with **Fiber 
 ├── misc/
 │   ├── make/                    # Makefile helpers & tooling
 │   └── migrations/              # Empty by default; generate via make migrate-create
-├── docker-compose.yaml          # Docker compose for MySQL, Migrate & API
+├── docker-compose.yaml          # Docker compose for PostgreSQL & API
 └── Makefile                     # Automation tasks
 ```
 
@@ -206,10 +206,11 @@ DEBUG=true
 SERVER_ADDRESS=":9090"
 CONTEXT_TIMEOUT=2
 DATABASE_HOST="localhost"
-DATABASE_PORT="3306"
+DATABASE_PORT="5432"
 DATABASE_USER="user"
 DATABASE_PASS="password"
 DATABASE_NAME="go_zhaboilerplate"
+DATABASE_SSLMODE="disable"
 JWT_SECRET="boilerplate-super-secret-key-change-in-production"
 JWT_EXPIRY_HOURS=24
 LOG_DIR="logs"
@@ -241,7 +242,7 @@ make tests
 Folder `misc/migrations/` sengaja dikosongkan secara default. Install `migrate` CLI (jika menjalankan migrasi secara lokal tanpa Docker):
 ```bash
 # Menggunakan Go (Windows / macOS / Linux)
-go install -tags 'mysql' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
 
 # Atau via Makefile (Linux / macOS / Git Bash)
 make migrate
@@ -260,11 +261,6 @@ make migrate-down N=1
 
 # Cek versi migrasi aktif (mirip: php artisan migrate:status)
 make migrate-version
-```
-
-Atau jalankan migrasi via Docker Compose (otomatis berjalan saat `docker compose up`):
-```bash
-docker compose run --rm migrate up
 ```
 
 ### 2. Run Locally

@@ -1,4 +1,4 @@
-package mysql
+package postgres
 
 import (
 	"context"
@@ -57,7 +57,7 @@ func (m *UserRepository) fetch(ctx context.Context, query string, args ...interf
 
 func (m *UserRepository) Fetch(ctx context.Context, cursor string, num int64) (res []domain.User, nextCursor string, err error) {
 	query := `SELECT id, email, password, is_active, created_at, updated_at
-				FROM users WHERE created_at > ? ORDER BY created_at LIMIT ?`
+				FROM users WHERE created_at > $1 ORDER BY created_at LIMIT $2`
 
 	decodedCursor, err := repository.DecodeCursor(cursor)
 	if err != nil && cursor != "" {
@@ -77,7 +77,7 @@ func (m *UserRepository) Fetch(ctx context.Context, cursor string, num int64) (r
 }
 
 func (m *UserRepository) GetByID(ctx context.Context, id int64) (res domain.User, err error) {
-	query := `SELECT id, email, password, is_active, created_at, updated_at FROM users WHERE id = ?`
+	query := `SELECT id, email, password, is_active, created_at, updated_at FROM users WHERE id = $1`
 
 	list, err := m.fetch(ctx, query, id)
 	if err != nil {
@@ -92,7 +92,7 @@ func (m *UserRepository) GetByID(ctx context.Context, id int64) (res domain.User
 }
 
 func (m *UserRepository) GetByEmail(ctx context.Context, email string) (res domain.User, err error) {
-	query := `SELECT id, email, password, is_active, created_at, updated_at FROM users WHERE email = ?`
+	query := `SELECT id, email, password, is_active, created_at, updated_at FROM users WHERE email = $1`
 
 	list, err := m.fetch(ctx, query, email)
 	if err != nil {
@@ -107,28 +107,12 @@ func (m *UserRepository) GetByEmail(ctx context.Context, email string) (res doma
 }
 
 func (m *UserRepository) Store(ctx context.Context, u *domain.User) error {
-	query := `INSERT INTO users (email, password, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`
-	stmt, err := m.Conn.PrepareContext(ctx, query)
-	if err != nil {
-		return err
-	}
-	defer stmt.Close()
-
-	res, err := stmt.ExecContext(ctx, u.Email, u.Password, u.IsActive, u.CreatedAt, u.UpdatedAt)
-	if err != nil {
-		return err
-	}
-
-	lastID, err := res.LastInsertId()
-	if err != nil {
-		return err
-	}
-	u.ID = lastID
-	return nil
+	query := `INSERT INTO users (email, password, is_active, created_at, updated_at) VALUES ($1, $2, $3, $4, $5) RETURNING id`
+	return m.Conn.QueryRowContext(ctx, query, u.Email, u.Password, u.IsActive, u.CreatedAt, u.UpdatedAt).Scan(&u.ID)
 }
 
 func (m *UserRepository) Update(ctx context.Context, u *domain.User) error {
-	query := `UPDATE users SET email = ?, password = ?, is_active = ?, updated_at = ? WHERE id = ?`
+	query := `UPDATE users SET email = $1, password = $2, is_active = $3, updated_at = $4 WHERE id = $5`
 	stmt, err := m.Conn.PrepareContext(ctx, query)
 	if err != nil {
 		return err
@@ -151,7 +135,7 @@ func (m *UserRepository) Update(ctx context.Context, u *domain.User) error {
 }
 
 func (m *UserRepository) Delete(ctx context.Context, id int64) error {
-	query := `DELETE FROM users WHERE id = ?`
+	query := `DELETE FROM users WHERE id = $1`
 	stmt, err := m.Conn.PrepareContext(ctx, query)
 	if err != nil {
 		return err
@@ -174,7 +158,7 @@ func (m *UserRepository) Delete(ctx context.Context, id int64) error {
 }
 
 func (m *UserRepository) SetActive(ctx context.Context, id int64, isActive bool) error {
-	query := `UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?`
+	query := `UPDATE users SET is_active = $1, updated_at = $2 WHERE id = $3`
 	stmt, err := m.Conn.PrepareContext(ctx, query)
 	if err != nil {
 		return err
@@ -195,4 +179,3 @@ func (m *UserRepository) SetActive(ctx context.Context, id int64, isActive bool)
 	}
 	return nil
 }
-
